@@ -627,7 +627,7 @@ inline constexpr size_t SLIDE_SWITCH_SETTINGS_COUNT = 1;
 inline constexpr size_t SLIDE_SWITCH_SETTINGS_COUNT = 0;
 #endif
 
-inline size_t getBaseSettingsCapacity() { return BASE_SETTINGS_CAPACITY + 7 + SLIDE_SWITCH_SETTINGS_COUNT; }
+inline size_t getBaseSettingsCapacity() { return BASE_SETTINGS_CAPACITY + 8 + SLIDE_SWITCH_SETTINGS_COUNT; }
 
 using SettingVisitor = void (*)(SettingInfo&&, void*);
 // Inspect or move each descriptor during the callback; borrowed references expire on return.
@@ -1078,6 +1078,9 @@ inline std::vector<SettingInfo> buildGroupedDisplaySettingsList(const std::vecto
   displaySettings.push_back(SettingInfo::Action(StrId::STR_STATUS_BAR, SettingAction::DisplayStatusBar));
   displaySettings.push_back(SettingInfo::Action(StrId::STR_SCREEN_CALIBRATION, SettingAction::ScreenCalibration));
   addDisplaySetting(StrId::STR_REFRESH_FREQ);
+  if (CrossPointSettings::fastUiRefreshSupported()) {
+    addDisplaySetting(StrId::STR_FAST_UI_REFRESH);
+  }
   addDisplaySetting(StrId::STR_READER_DARK_MODE);
   if (!SETTINGS.slideSwitchControlsDarkMode()) {
     addDisplaySetting(StrId::STR_DARK_MODE_SCHEDULE);

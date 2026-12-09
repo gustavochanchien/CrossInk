@@ -30,6 +30,22 @@ bool retainedGrayscaleOverlayIfSupported(Display& display, uint16_t x, uint16_t 
   }
   return false;
 }
+
+template <typename Display>
+void setFastUiModeIfSupported(Display& display, bool enabled) {
+  if constexpr (requires { display.setFastUiMode(enabled); }) display.setFastUiMode(enabled);
+}
+
+template <typename Display>
+bool hasPendingMaintenanceIfSupported(const Display& display) {
+  if constexpr (requires { display.hasPendingMaintenance(); }) return display.hasPendingMaintenance();
+  return false;
+}
+
+template <typename Display>
+void runMaintenanceIfSupported(Display& display) {
+  if constexpr (requires { display.runMaintenance(); }) display.runMaintenance();
+}
 }  // namespace
 
 // Global HalDisplay instance
@@ -138,6 +154,29 @@ bool HalDisplay::canUpdateGrayscaleWindow() const { return einkDisplay.canUpdate
 bool HalDisplay::displayGrayscaleWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t height) {
   HalSpiBus::Lock spiLock;
   return einkDisplay.displayGrayscaleWindow(x, y, width, height);
+}
+
+void HalDisplay::setFastUiMode(bool enabled) {
+#ifndef SIMULATOR
+  setFastUiModeIfSupported(einkDisplay, enabled);
+#else
+  (void)enabled;
+#endif
+}
+
+bool HalDisplay::hasPendingMaintenance() const {
+#ifdef SIMULATOR
+  return false;
+#else
+  return hasPendingMaintenanceIfSupported(einkDisplay);
+#endif
+}
+
+void HalDisplay::runMaintenance() {
+#ifndef SIMULATOR
+  HalSpiBus::Lock spiLock;
+  runMaintenanceIfSupported(einkDisplay);
+#endif
 }
 
 void HalDisplay::setInverted(bool inverted) {

@@ -39,6 +39,10 @@ bool CrossPointSettings::fadingFixSupported() {
 #endif
 }
 
+bool CrossPointSettings::fastUiRefreshSupported() {
+  return BoardConfig::ACTIVE.board == BoardConfig::Board::XteinkX3;
+}
+
 void readAndValidate(FsFile& file, uint8_t& member, const uint8_t maxValue) {
   uint8_t tempValue;
   serialization::readPod(file, tempValue);
