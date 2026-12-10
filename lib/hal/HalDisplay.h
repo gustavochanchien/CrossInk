@@ -59,6 +59,9 @@ class HalDisplay {
   void displayWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t height, bool turnOffScreen);
   bool canUpdateGrayscaleWindow() const;
   bool displayGrayscaleWindow(uint16_t x, uint16_t y, uint16_t width, uint16_t height);
+  void setFastUiMode(bool enabled);
+  bool hasPendingMaintenance() const;
+  void runMaintenance();
   // Persistently invert panel output while leaving framebuffer drawing in its
   // normal logical colors.
   void setInverted(bool inverted);
