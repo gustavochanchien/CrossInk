@@ -20,18 +20,26 @@ class BmpStreamWriter {
 
   bool begin(Print& output, int width, int height, bool oneBit, bool originalThresholds = false);
   bool writeRow(const uint8_t* grayRow, int y);
+  bool flush();
 
   int getWidth() const { return width; }
   int getHeight() const { return height; }
   uint8_t* getScratchRow();
 
  private:
+  static constexpr size_t OUTPUT_BUFFER_SIZE = 2048;
   Print* output{nullptr};
   int width{0};
   int height{0};
   int bytesPerRow{0};
   bool oneBit{false};
-  uint8_t rowsSinceYield{0};
+  bool outBufAttempted{false};
+  bool writeFailed{false};
+#ifdef ARDUINO
+  uint32_t lastYieldMs{0};
+#endif
+  size_t outBufUsed{0};
+  std::unique_ptr<uint8_t[]> outBuf;
   std::unique_ptr<uint8_t[]> packedRow;
   std::unique_ptr<uint8_t[]> scratchRow;
   std::unique_ptr<AtkinsonDitherer> atkinsonDitherer;
