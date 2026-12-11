@@ -194,13 +194,44 @@ void XtcReaderActivity::renderPage() {
       return (bit1 << 1) | bit2;
     };
 
-    for (uint16_t y = 0; y < pageHeight; y++) {
-      for (uint16_t x = 0; x < pageWidth; x++) {
-        if (getPixelValue(x, y) >= 1) {
-          renderer.drawPixel(x, y, true);
+    auto blitBwPlane = [&]() {
+      if (renderer.drawXthPortraitPlane(plane1, plane2, pageWidth, pageHeight, GfxRenderer::BW)) return;
+      renderer.clearScreen();
+      for (uint16_t y = 0; y < pageHeight; y++) {
+        for (uint16_t x = 0; x < pageWidth; x++) {
+          if (getPixelValue(x, y) >= 1) {
+            renderer.drawPixel(x, y, true);
+          }
         }
       }
-    }
+    };
+
+    auto blitLsbPlane = [&]() {
+      if (renderer.drawXthPortraitPlane(plane1, plane2, pageWidth, pageHeight, GfxRenderer::GRAYSCALE_LSB)) return;
+      renderer.clearScreen(0x00);
+      for (uint16_t y = 0; y < pageHeight; y++) {
+        for (uint16_t x = 0; x < pageWidth; x++) {
+          if (getPixelValue(x, y) == 1) {
+            renderer.drawPixel(x, y, false);
+          }
+        }
+      }
+    };
+
+    auto blitMsbPlane = [&]() {
+      if (renderer.drawXthPortraitPlane(plane1, plane2, pageWidth, pageHeight, GfxRenderer::GRAYSCALE_MSB)) return;
+      renderer.clearScreen(0x00);
+      for (uint16_t y = 0; y < pageHeight; y++) {
+        for (uint16_t x = 0; x < pageWidth; x++) {
+          const uint8_t pv = getPixelValue(x, y);
+          if (pv == 1 || pv == 2) {
+            renderer.drawPixel(x, y, false);
+          }
+        }
+      }
+    };
+
+    blitBwPlane();
 
     if (pagesUntilFullRefresh <= 1) {
       // Periodic ghost cleanup: scrub via the normal path, then run the
@@ -220,37 +251,15 @@ void XtcReaderActivity::renderPage() {
       pagesUntilFullRefresh--;
     }
 
-    renderer.clearScreen(0x00);
-    for (uint16_t y = 0; y < pageHeight; y++) {
-      for (uint16_t x = 0; x < pageWidth; x++) {
-        if (getPixelValue(x, y) == 1) {
-          renderer.drawPixel(x, y, false);
-        }
-      }
-    }
+    blitLsbPlane();
     renderer.copyGrayscaleLsbBuffers();
 
-    renderer.clearScreen(0x00);
-    for (uint16_t y = 0; y < pageHeight; y++) {
-      for (uint16_t x = 0; x < pageWidth; x++) {
-        const uint8_t pv = getPixelValue(x, y);
-        if (pv == 1 || pv == 2) {
-          renderer.drawPixel(x, y, false);
-        }
-      }
-    }
+    blitMsbPlane();
     renderer.copyGrayscaleMsbBuffers();
 
     renderer.displayGrayBuffer();
 
-    renderer.clearScreen();
-    for (uint16_t y = 0; y < pageHeight; y++) {
-      for (uint16_t x = 0; x < pageWidth; x++) {
-        if (getPixelValue(x, y) >= 1) {
-          renderer.drawPixel(x, y, true);
-        }
-      }
-    }
+    blitBwPlane();
 
     renderer.cleanupGrayscaleWithFrameBuffer();
 
